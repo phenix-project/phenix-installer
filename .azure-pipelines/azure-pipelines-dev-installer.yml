@@ -61,19 +61,22 @@ jobs:
 
   - script: |
       for p in \
-        cpp cpp-12 cpp-13 cpp-14 \
-        gcc gcc-12 gcc-13 gcc-14 \
-        gfortran gfortran-12 gfortran-13 gfortran-14 \
-        g++-12 g++-13 g++-14 \
-        clang-16 clang-format-16 clang-17 clang-format-17 clang-18 clang-format-18 \
-        lld-16 lld-17 lld-18 lldb-18 \
+        cpp cpp-9 cpp-10 cpp-11 cpp-12 \
+        gcc gcc-9 gcc-10 gcc-11 gcc-12 \
+        gfortran gfortran-9 gfortran-10 gfortran-11 gfortran-12 \
+        g++-10 g++-11 g++-12 \
+        clang-13 clang-format-13 clang-14 clang-format-14 clang-15 clang-format-15 \
+        libclang1-13 libclang1-14 libclang1-15 \
+        libclang-cpp13 libclang-cpp14 libclang-cpp15 \
+        lld-13 lld-14 lld-15 lldb-14 \
+        libllvm13 libllvm14 libllvm15 \
         firebird3.0-common firebird3.0-common-doc \
         apache2 apache2-bin apache2-data apache2-utils \
         google-cloud-cli google-cloud-cli-anthoscli \
         mysql-server mysql-client \
-        postgresql-16 postgresql-client-16 \
+        postgresql-14 postgresql-client-14 \
         java-common temurin-8-jdk temurin-11-jdk temurin-17-jdk temurin-21-jdk\
-        nginx php8.3 php8.3-cli php8.3-common python3-dev ruby ruby-dev dotnet-sdk-8.0; do
+        nginx php8.1 php8.1-cli php8.1-common python3-dev ruby ruby-dev dotnet-sdk-8.0; do
         echo "Removing ${p}"
         echo "======================="
         sudo apt-get purge -y ${p}
@@ -223,7 +226,7 @@ jobs:
       ln -s ./modules/cctbx_project/libtbx/auto_build/bootstrap.py
       python bootstrap.py base build \
         --builder=phenix \
-        --use-conda=./modules/phenix/conda_envs/phenix_py39_cuda12_linux-64.txt \
+        --use-conda=./modules/phenix/conda_envs/phenix_py311_cuda12_linux-64.txt \
         --nproc=4
     displayName: Build Phenix
 
@@ -234,18 +237,16 @@ jobs:
 
   # create build tarball and encrypt
   - script: |
-      set -xe
+      set -xe -o pipefail
       source $(Pipeline.Workspace)/miniforge/etc/profile.d/conda.sh
       conda activate base
       cd $(Pipeline.Workspace)
-      tar -cf phenix.tar ./phenix
-      openssl enc \
+      tar -cf - ./phenix | openssl enc \
         -aes-256-cbc \
         -salt \
         -md sha256 \
         -iter 100000 \
         -pbkdf2 \
-        -in phenix.tar \
         -out phenix.enc \
         -pass env:TARBALL_PASSWORD
     displayName: Create build tarball and encrypt
@@ -258,13 +259,12 @@ jobs:
   - script: |
       set -xe
       cd $(Pipeline.Workspace)
-      rm -f phenix.tar
       rm -f phenix.enc
     displayName: Clean up build tarballs
 
   - script: |
       set -xe
-      du -sh cd $(Pipeline.Workspace)/phenix/conda_base
+      du -sh $(Pipeline.Workspace)/phenix/conda_base
       df -h
     displayName: Check disk space
 
