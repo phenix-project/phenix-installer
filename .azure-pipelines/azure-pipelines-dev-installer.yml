@@ -288,9 +288,10 @@ jobs:
       set -xe
       source $(Pipeline.Workspace)/miniforge/etc/profile.d/conda.sh
       cd $(Pipeline.Workspace)/phenix
-      rm -fr dist
+      rm -fr dist build conda_base modules
+      df -h
       cd tmp
-      export XZ_OPT="-T4 -9"
+      export XZ_OPT="-T4 -6"
       tar -Jcf $(installer_name).tar.xz $(installer_name)
     displayName: Recompress with xz
 
