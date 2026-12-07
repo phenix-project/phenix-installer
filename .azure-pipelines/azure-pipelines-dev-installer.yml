@@ -226,7 +226,7 @@ jobs:
       ln -s ./modules/cctbx_project/libtbx/auto_build/bootstrap.py
       python bootstrap.py base build \
         --builder=phenix \
-        --use-conda=./modules/phenix/conda_envs/phenix_py311_cuda12_linux-64.txt \
+        --use-conda=./modules/phenix/conda_envs/phenix_py311_linux-64.txt \
         --nproc=4
     displayName: Build Phenix
 

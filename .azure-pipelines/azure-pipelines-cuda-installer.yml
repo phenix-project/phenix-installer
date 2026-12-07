@@ -34,10 +34,10 @@ jobs:
 
   strategy:
     matrix:
-      cuda11:
-        cuda_version: 11
       cuda12:
         cuda_version: 12
+      cuda13:
+        cuda_version: 13
 
   steps:
 
@@ -66,6 +66,64 @@ jobs:
     displayName: Clean up linux image
     target: host
 
+  - script: |
+      for p in \
+        cpp cpp-9 cpp-10 cpp-11 cpp-12 \
+        gcc gcc-9 gcc-10 gcc-11 gcc-12 \
+        gfortran gfortran-9 gfortran-10 gfortran-11 gfortran-12 \
+        g++-10 g++-11 g++-12 \
+        clang-13 clang-format-13 clang-14 clang-format-14 clang-15 clang-format-15 \
+        libclang1-13 libclang1-14 libclang1-15 \
+        libclang-cpp13 libclang-cpp14 libclang-cpp15 \
+        lld-13 lld-14 lld-15 lldb-14 \
+        libllvm13 libllvm14 libllvm15 \
+        firebird3.0-common firebird3.0-common-doc \
+        apache2 apache2-bin apache2-data apache2-utils \
+        google-cloud-cli google-cloud-cli-anthoscli \
+        mysql-server mysql-client \
+        postgresql-14 postgresql-client-14 \
+        java-common temurin-8-jdk temurin-11-jdk temurin-17-jdk temurin-21-jdk\
+        nginx php8.1 php8.1-cli php8.1-common python3-dev ruby ruby-dev dotnet-sdk-8.0; do
+        echo "Removing ${p}"
+        echo "======================="
+        sudo apt-get purge -y ${p}
+      done
+      sudo apt-get autoremove -y
+      sudo apt-get clean -y
+
+      sudo rm -fr /var/www/html
+
+      sudo rm -fr ${CONDA}
+      sudo rm -fr ${VCPKG_INSTALLATION_ROOT}
+
+      sudo rm -fr /opt/pipx/*
+
+      sudo rm -fr /usr/share/gradle*
+      sudo rm -fr /usr/share/miniconda
+      sudo rm -fr /usr/share/php
+      sudo rm -fr /usr/src/*
+      sudo rm -fr /usr/local/bin/*
+      sudo rm -fr /usr/local/julia*
+      sudo rm -fr /usr/local/lib/*
+      sudo rm -fr /usr/local/share/chromium
+      sudo rm -fr /usr/local/aws-sam-cli
+      sudo rm -fr /usr/local/aws-cli
+
+      sudo apt list --installed
+      dpkg-query -W -f='${Installed-Size;8}  ${Package}\n' | sort -n
+
+      for d in / /opt/az /usr /usr/lib /usr/share /usr/local /usr/local/bin /usr/local/lib /usr/local/share; do
+        cd ${d}
+        echo ""
+        echo "${d}"
+        echo "======================="
+        sudo du -sh -- *  | sort -rh
+      done
+
+    displayName: Clean up linux image some more
+    target: host
+    continueOnError: true
+
   # centos setup
   - script: |
       set -xe
@@ -85,6 +143,12 @@ jobs:
       bash Miniforge3-Linux-x86_64.sh -b -u -p $(Pipeline.Workspace)/miniforge
       rm -f Miniforge3-Linux-x86_64.sh
     displayName: Install conda
+
+  - script: |
+      set -xe
+      source $(Pipeline.Workspace)/miniforge/etc/profile.d/conda.sh
+      conda create -n compilers -y c-compiler cxx-compiler
+    displayName: Create compiler environment
 
   # download source tarball
   - task: DownloadPipelineArtifact@2
@@ -123,6 +187,11 @@ jobs:
 
   - script: |
       set -xe
+      rm -fr $(Pipeline.Workspace)/miniforge/pkgs/*
+    displayName: Clean conda package cache
+
+  - script: |
+      set -xe
       df -h
     displayName: Check disk space
 
@@ -145,34 +214,13 @@ jobs:
       echo $(installer_name)
     displayName: Check version and installer_name
 
-  # test copy
-  # - script: |
-  #     set -xe
-  #     chmod go-rwx $(ssh_key.secureFilePath)
-  #     eval `ssh-agent -s`
-  #     ssh-add $(ssh_key.secureFilePath)
-  #     installer_dir=/net/cci-filer2/raid1/auto_build/phenix_installers
-  #     scp -vvv -F $(ssh_config.secureFilePath) -o StrictHostKeyChecking=no \
-  #       $(Pipeline.Workspace)/phenix/modules/cctbx_project/libtbx/auto_build/bootstrap.py \
-  #       builder@boa.lbl.gov:${installer_dir}/$(version)/
-  #   displayName: test copy
-
   # patch installer script
   - script: |
       set -xe
       cd $(Pipeline.Workspace)/phenix
       cp $(Build.Repository.LocalPath)/patches/create_installer.py \
          ./modules/cctbx_project/libtbx/auto_build/create_installer.py
-      cp $(Build.Repository.LocalPath)/patches/phenix_installer.py \
-         ./modules/phenix/phenix/installer/phenix_installer.py
-    displayName: Use patched phenix_installer.py
-
-  # use conda compilers
-  - script: |
-      set -xe
-      source $(Pipeline.Workspace)/miniforge/etc/profile.d/conda.sh
-      conda create -y -n compilers
-    displayName: Install conda compilers
+    displayName: Use patched create_installer.py
 
   # build
   - script: |
@@ -187,51 +235,28 @@ jobs:
       ls
       python bootstrap.py base build \
         --builder=phenix \
-        --nproc=4 \
-        --python=39 \
-        --config-flags="--compiler=conda" \
-        --config-flags="--use_environment_flags" \
-        --use-conda=$(Pipeline.Workspace)/phenix/modules/phenix/conda_envs/phenix_py39_linux-64.txt
+        --use-conda=./modules/phenix/conda_envs/phenix_py311_cuda$(cuda_version)_linux-64.txt \
+        --nproc=4
     displayName: Build Phenix
 
+  # install aimnet (aimnetcentral) and the AQuaRef weights for qrefine, as in
+  # recipe/build-pkg.sh of the phenix-feedstock; the dependencies (pytorch,
+  # warp-lang, nvalchemi-toolkit-ops, ...) come from the CUDA environments and
+  # qrefine looks for the weights in conda_base/share/aimnet
   - script: |
       set -xe
-      df -h
-    displayName: Check disk space
-
-  # run qrefine update
-  - script: |
-      set -xe
-      source $(Pipeline.Workspace)/miniforge/etc/profile.d/conda.sh
       cd $(Pipeline.Workspace)/phenix
-      source ./build/setpaths.sh
-
-      libtbx.configure qrefine > qrefine_configure.log
-
-      # phenix.yaml
-      conda install -p ./conda_base -c conda-forge -y ase=3.22 pymongo=4.8 xtb
-      conda env update -p ./conda_base --file ./modules/qrefine/config/cuda$(cuda_version).yaml
-
-      conda remove -p ./conda_base -y --force cctbx-base || true
-
-      phenix.python -m pip install git+https://github.com/zubatyuk/aimnet2calc.git
-
-      # copy weights
+      ./conda_base/bin/python -m pip install -vv --no-deps --no-compile git+https://github.com/isayevlab/aimnetcentral.git
       MODEL=aimnet2-qr_b97md4_qzvp_2.jpt
-      DESTINATION=./conda_base/lib/python3.9/site-packages/aimnet2calc/assets/aimnet2-qr
+      DESTINATION=./conda_base/share/aimnet
       wget https://github.com/zubatyuk/aimnet-model-zoo/raw/main/aimnet2-qr/${MODEL}
       mkdir -p ${DESTINATION}
-      cp ${MODEL} ${DESTINATION}
-    displayName: Run qrefine installation
+      mv ${MODEL} ${DESTINATION}
+    displayName: Install aimnet
 
   - script: |
       set -xe
-      source $(Pipeline.Workspace)/miniforge/etc/profile.d/conda.sh
-      conda clean -y --all
-    displayName: Clean up
-
-  - script: |
-      set -xe
+      du -sh $(Pipeline.Workspace)/phenix/conda_base
       df -h
     displayName: Check disk space
 
@@ -255,9 +280,10 @@ jobs:
       set -xe
       source $(Pipeline.Workspace)/miniforge/etc/profile.d/conda.sh
       cd $(Pipeline.Workspace)/phenix
-      rm -fr dist
+      rm -fr dist build conda_base modules
+      df -h
       cd tmp
-      export XZ_OPT="-T4 -9"
+      export XZ_OPT="-T4 -6"
       tar -Jcf $(installer_name).tar.xz $(installer_name)
     displayName: Recompress with xz
 
