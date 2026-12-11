@@ -798,9 +798,13 @@ stages:
       displayName: Install conda-build and constructor
       retryCountOnTaskFailure: 3
 
+    # The images have no unzip, so the zip files in this stage are extracted
+    # with the tar of Windows (bsdtar). It is called by its full path so that
+    # a GNU tar on PATH (m2-tar, Git), which cannot read zip files, is not used.
+
     # replace nsis with nsisbi
     - script: |
-        unzip $(nsis_zip.secureFilePath)
+        %SystemRoot%\System32\tar.exe -xf $(nsis_zip.secureFilePath)
         robocopy C:\Miniconda\NSIS\Plugins\x86-unicode C:\Miniconda\x86-unicode /E /XC /XN /XO
         rmdir /S /Q C:\Miniconda\NSIS
         mkdir C:\Miniconda\NSIS
@@ -846,7 +850,7 @@ stages:
         choco install wget
         wget -i download_url
         dir
-        unzip "content@format=zip"
+        %SystemRoot%\System32\tar.exe -xf "content@format=zip"
         dir
         del /S /Q "content@format=zip"
         dir
@@ -878,7 +882,7 @@ stages:
         for /D %%D in (*conda_pkgs*) do (
           cd %%D
           dir
-          unzip -o phenix-feedstock*.zip
+          for %%Z in (phenix-feedstock*.zip) do %SystemRoot%\System32\tar.exe -xf %%Z
           tar -xf phenix-feedstock*.tar.zst
 
           cd $(Pipeline.Workspace)
