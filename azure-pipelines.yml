@@ -152,6 +152,21 @@ jobs:
       rm -fr ./modules/*/.git/hooks/pre-push
     displayName: Clean up git-lfs hooks
 
+  # the Cambridge GitLab repositories no longer allow anonymous https access
+  # id_ed25519_azure is added to the ssh-agent started by InstallSSHKey in the
+  # download-data-cache.yml template
+  - script: |
+      set -xe
+      chmod 600 $(ssh_key.secureFilePath)
+      ssh-add $(ssh_key.secureFilePath)
+      ssh-add -l
+      mkdir -p ~/.ssh
+      ssh-keyscan -t ed25519 gitlab.developers.cam.ac.uk >> ~/.ssh/known_hosts
+      git config --global \
+        url."git@gitlab.developers.cam.ac.uk:".insteadOf \
+        "https://gitlab.developers.cam.ac.uk/"
+    displayName: Use ssh for Cambridge repositories
+
   # download remaining sources
   - script: |
       set -xe
