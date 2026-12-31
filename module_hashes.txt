@@ -1,5 +1,5 @@
 # Module git hashes recorded from /home/runner/work/1/modules
-# 2026-12-30 03:12:50 UTC
+# 2026-12-31 03:14:47 UTC
 # format: <module_directory> <commit_hash>  # <branch>[,dirty]
 Colabs               e159e8258369482a189ab35d5b0e35ffe362bdd7  # main
 Plex                 29a6cdb1148eca817e9ae0a67511887322d385ac  # main
@@ -11,14 +11,14 @@ annlib_adaptbx       fb1097bc37fa304eb9aba68fdc709ec08cf4a61a  # master
 cbflib               a9f39aff00580bb24d6dacb9ffa1bd2df1dedc31  # detached
 ccp4io               b58c4fb68902e4e6a58f4a585d0722e542516076  # master
 ccp4io_adaptbx       9fc313bde070557d14dbfec41831b1ffd8790eae  # master
-cctbx_project        beb1ff33ebe0a20ddd5dd847ac50e28617a51e5f  # master
+cctbx_project        3cccbd9e68b6de09eb03b25fba745122826b0b06  # master
 chem_data            16ef9ccfd31896bc5d3f5d6acf9a0e448f3b3550  # main
-chem_data/geostd     216cf35564b17b0aec90988acd4d7e7999c1e7a6  # master
+chem_data/geostd     018b10302e77c35f79f73f40e42d2b045f517370  # master
 clipper              1d1ce3526cea2dcdc14d46f82090facffd9a9d29  # master
 dials                0870ea4669ac34fa4a9d2ac8df0b5c2261e2ea03  # dials-3.31
 dxtbx                956507a9f87e6f4e26794f124e1ae9768c97981e  # dials-3.31
 eigen                3147391d946bb4b6c68edd901f2add6ac1f31f8c  # detached
-elbow                1d110d8bb838b79f7f45b980edf3fa55138e4099  # main
+elbow                d68e9672d6db47e4be34ba4321222fed31194420  # main
 gui_resources        b3c2cd6c36aabcf7095f5282b0aa25be00a93cd0  # master
 iota                 bf26550d46299a704107e7298555b57b8129242a  # master
 king                 1b96ec06d33f1be683d03e6a4d783bdded5619b7  # master
@@ -32,12 +32,12 @@ phaser               02fabfd7330f4c48c916621ccab9cbebb783e2ef  # master
 phaser_regression    848f68b2b36d24e7be6933c92c8218a59959f979  # master
 phaser_voyager       58a0f58e319e086159b28c802f6d3f7535b5da60  # master
 phasertng            7190a60be9d8c999c9e882e9f9c5ce97dd6447d2  # master
-phenix               4c0b1811c9342880a5ab355e07bbbcd8308b7c2a  # master
+phenix               d7038386d71523b8b0e7f3d0d3f4f35d039d6739  # master
 phenix_dev_doc       0d83b73428b4b869794f78bd20a30cf119e674f4  # master
 phenix_examples      92ca497a27b226f77392c11e444b301a18233522  # master
 phenix_html          4eb778a6c26c2ca65540a429ffbf5ecb056f3a8a  # master
 phenix_pathwalker    b694689f49ef6adf75f1fb03e0ba26f2aed8ddeb  # main
-phenix_regression    c02cee4030e33f3c732b8d479ee5dbb8fefad6e3  # master
+phenix_regression    299c628f832894f7347bed284b48260e9b283603  # master
 probe                f3e0fadd3986d228f3b37c17f4ec20a7391daf37  # master
 pulchra              89fe573c0045876c09f38e119457b91c51d158f6  # main
 qrefine              45781f2c186d6658c18d756a39efa58f40f06642  # master
